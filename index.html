@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PotatoScan AI — Leaf Disease Detector</title>
+  <meta name="description" content="AI-powered potato leaf disease classification using Random Forest. Detects Early Blight, Late Blight, and Healthy leaves instantly." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="cursor-glow"></div>
+
+  <!-- Background -->
+  <div class="bg-blobs" aria-hidden="true">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <div class="container">
+
+    <!-- ── Header ─────────────────────────────── -->
+    <header>
+      <div class="logo-badge">
+        <span class="logo-dot"></span>
+        AI-Powered Plant Health Analysis
+      </div>
+      <h1>Potato Leaf <span>Disease Detector</span></h1>
+      <p class="subtitle">
+        Upload a potato leaf photo and our Random Forest AI will instantly
+        diagnose the disease, severity, and recommended treatment.
+      </p>
+      <div class="stats-row">
+        <div class="stat-chip">🎯 <strong>~85%</strong> Accuracy</div>
+        <div class="stat-chip">⚡ <strong>Instant</strong> Results</div>
+        <div class="stat-chip">🌿 <strong>3</strong> Disease Classes</div>
+        <div class="stat-chip">🤖 Random Forest Model</div>
+      </div>
+    </header>
+
+    <!-- ── Upload Section ─────────────────────── -->
+    <section class="upload-section" id="uploadSection">
+      <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="Upload potato leaf image">
+        <div class="upload-icon">🌿</div>
+        <h2>Drop your leaf image here</h2>
+        <p>Drag and drop, or click to browse your files</p>
+        <button class="btn-upload" id="browseBtn" type="button">
+          <span>📁</span> Choose Image
+        </button>
+        <p class="file-types">Supports JPG, JPEG, PNG, WEBP • Max 16 MB</p>
+        <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/jpg" />
+      </div>
+    </section>
+
+    <!-- ── Analysis Grid ──────────────────────── -->
+    <div class="analysis-grid hidden" id="analysisGrid">
+
+      <!-- Left: preview -->
+      <div class="preview-card" id="previewCard">
+        <img id="previewImg" src="#" alt="Uploaded leaf image" />
+        <div class="preview-meta">
+          <span class="preview-filename" id="previewFilename">—</span>
+          <button class="btn-clear" id="clearBtn" type="button">✕ Clear</button>
+        </div>
+        <button class="btn-analyze" id="analyzeBtn" type="button">
+          <span id="analyzeBtnText">🔬 Analyse Leaf</span>
+        </button>
+      </div>
+
+      <!-- Right: result -->
+      <div class="result-card" id="resultCard">
+
+        <!-- Placeholder -->
+        <div class="placeholder" id="placeholder">
+          <div class="placeholder-icon">🔬</div>
+          <p>Click <strong>Analyse Leaf</strong> to run the AI model on your image.</p>
+        </div>
+
+        <!-- Loading -->
+        <div class="loading-state hidden" id="loadingState">
+          <div class="loading-ring"></div>
+          <p>Analysing leaf tissue patterns…</p>
+        </div>
+
+        <!-- Result (hidden until ready) -->
+        <div class="hidden" id="resultContent">
+
+          <div class="result-header" id="resultHeader">
+            <div class="result-icon" id="resultIcon">🌿</div>
+            <div class="result-title">
+              <div class="result-label" id="resultLabel">—</div>
+              <div>
+                <span class="result-status" id="resultStatus">—</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="confidence-section">
+            <div class="conf-label">Confidence Analysis</div>
+
+            <!-- ring + description -->
+            <div class="conf-ring-wrap">
+              <div class="conf-ring">
+                <svg viewBox="0 0 80 80" width="80" height="80">
+                  <circle class="conf-ring-bg" cx="40" cy="40" r="35"/>
+                  <circle class="conf-ring-fill" id="confRingFill" cx="40" cy="40" r="35"/>
+                </svg>
+                <div class="conf-ring-text">
+                  <span class="conf-ring-pct" id="confRingPct">0%</span>
+                  <span class="conf-ring-sub">conf.</span>
+                </div>
+              </div>
+              <div class="conf-ring-desc" id="confRingDesc">—</div>
+            </div>
+
+            <!-- Per-class bars -->
+            <div id="confBars"></div>
+          </div>
+
+          <!-- Tabs -->
+          <div class="info-tabs">
+            <button class="tab-btn active" data-tab="symptoms">Symptoms</button>
+            <button class="tab-btn" data-tab="treatment">Treatment</button>
+            <button class="tab-btn" data-tab="prevention">Prevention</button>
+          </div>
+
+          <div class="tab-content active" id="tab-symptoms">
+            <div id="pathogenBadge" class="pathogen-badge hidden">
+              🧬 <strong>Pathogen:</strong>&nbsp;<span id="pathogenText">—</span>
+            </div>
+            <ul class="info-list" id="symptomsList"></ul>
+          </div>
+
+          <div class="tab-content" id="tab-treatment">
+            <ul class="info-list" id="treatmentList"></ul>
+          </div>
+
+          <div class="tab-content" id="tab-prevention">
+            <ul class="info-list" id="preventionList"></ul>
+          </div>
+
+        </div><!-- /resultContent -->
+      </div><!-- /result-card -->
+    </div><!-- /analysis-grid -->
+
+    <!-- ── Disease Classes Legend ─────────────── -->
+    <div class="classes-legend">
+      <div class="section-title" style="text-align:left;margin-bottom:0;font-size:18px;">Detectable Conditions</div>
+      <div class="legend-grid">
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#22c55e;"></div>
+          <div>
+            <h4>Healthy 🌿</h4>
+            <p>Vibrant green leaves, no spots, normal shape. No action required.</p>
+          </div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#f59e0b;"></div>
+          <div>
+            <h4>Early Blight 🍂</h4>
+            <p>Dark lesions with concentric rings caused by <em>Alternaria solani</em>. Treatable with fungicides.</p>
+          </div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#ef4444;"></div>
+          <div>
+            <h4>Late Blight ⚠️</h4>
+            <p>Rapid water-soaked lesions from <em>Phytophthora infestans</em>. Requires urgent action.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Features ───────────────────────────── -->
+    <div class="features">
+      <div class="section-title">How it Works</div>
+      <div class="features-grid">
+        <div class="feature-card">
+          <span class="feature-icon">📸</span>
+          <h3>Upload</h3>
+          <p>Drag-and-drop or browse any JPG/PNG photo of a potato leaf.</p>
+        </div>
+        <div class="feature-card">
+          <span class="feature-icon">🤖</span>
+          <h3>AI Analysis</h3>
+          <p>Our Random Forest model processes 49,152 pixel features at 128 × 128 resolution.</p>
+        </div>
+        <div class="feature-card">
+          <span class="feature-icon">📊</span>
+          <h3>Confidence Scores</h3>
+          <p>See probability bars for every disease class, not just the winner.</p>
+        </div>
+        <div class="feature-card">
+          <span class="feature-icon">💊</span>
+          <h3>Action Plan</h3>
+          <p>Get pathogen info, symptom list, treatment steps, and prevention guide instantly.</p>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /container -->
+
+  <!-- Error Toast -->
+  <div class="toast" id="toast" role="alert" aria-live="assertive">
+    <span>⚠️</span><span id="toastMsg"></span>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       JAVASCRIPT
+  ═══════════════════════════════════════════════════════════ -->
+  <script>
+    const API_URL = 'http://127.0.0.1:5000/predict';
+
+    // DOM refs
+    const dropZone      = document.getElementById('dropZone');
+    const browseBtn     = document.getElementById('browseBtn');
+    const fileInput     = document.getElementById('fileInput');
+    const uploadSection = document.getElementById('uploadSection');
+    const analysisGrid  = document.getElementById('analysisGrid');
+    const previewImg    = document.getElementById('previewImg');
+    const previewFilename = document.getElementById('previewFilename');
+    const clearBtn      = document.getElementById('clearBtn');
+    const analyzeBtn    = document.getElementById('analyzeBtn');
+    const analyzeBtnText = document.getElementById('analyzeBtnText');
+
+    const placeholder   = document.getElementById('placeholder');
+    const loadingState  = document.getElementById('loadingState');
+    const resultContent = document.getElementById('resultContent');
+
+    const resultIcon    = document.getElementById('resultIcon');
+    const resultLabel   = document.getElementById('resultLabel');
+    const resultStatus  = document.getElementById('resultStatus');
+    const confRingFill  = document.getElementById('confRingFill');
+    const confRingPct   = document.getElementById('confRingPct');
+    const confRingDesc  = document.getElementById('confRingDesc');
+    const confBars      = document.getElementById('confBars');
+    const pathogenBadge = document.getElementById('pathogenBadge');
+    const pathogenText  = document.getElementById('pathogenText');
+    const symptomsList  = document.getElementById('symptomsList');
+    const treatmentList = document.getElementById('treatmentList');
+    const preventionList= document.getElementById('preventionList');
+
+    const toast    = document.getElementById('toast');
+    const toastMsg = document.getElementById('toastMsg');
+
+    let selectedFile = null;
+
+    /* ── File handling ─────────────────────────────────── */
+    browseBtn.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('click', e => { if (e.target === browseBtn) return; fileInput.click(); });
+    dropZone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') fileInput.click(); });
+
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files[0]) loadFile(fileInput.files[0]);
+    });
+
+    dropZone.addEventListener('dragover',  e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('drag-over');
+      if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+    });
+
+    function loadFile(file) {
+      if (!file.type.match(/image\/(jpeg|png|webp)/)) {
+        showToast('Please upload a JPG, PNG, or WEBP image.');
+        return;
+      }
+      if (file.size > 16 * 1024 * 1024) {
+        showToast('Image too large. Please use a file under 16 MB.');
+        return;
+      }
+      selectedFile = file;
+      const url = URL.createObjectURL(file);
+      previewImg.src = url;
+      previewFilename.textContent = file.name;
+
+      // Show analysis grid, hide upload widget
+      uploadSection.classList.add('hidden');
+      analysisGrid.classList.remove('hidden');
+
+      // Reset result panel
+      showPlaceholder();
+    }
+
+    clearBtn.addEventListener('click', () => {
+      selectedFile = null;
+      fileInput.value = '';
+      uploadSection.classList.remove('hidden');
+      analysisGrid.classList.add('hidden');
+      showPlaceholder();
+    });
+
+    /* ── Analyse ───────────────────────────────────────── */
+    analyzeBtn.addEventListener('click', async () => {
+      if (!selectedFile) return;
+      setAnalyzing(true);
+
+      const form = new FormData();
+      form.append('image', selectedFile);
+
+      try {
+        const res = await fetch(API_URL, { method: 'POST', body: form });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || `Server error ${res.status}`);
+        }
+        const data = await res.json();
+        renderResult(data);
+      } catch (err) {
+        setAnalyzing(false);
+        showPlaceholder();
+        const msg = err.message.includes('fetch')
+          ? 'Cannot reach the server. Is app.py running on port 5000?'
+          : err.message;
+        showToast(msg);
+      }
+    });
+
+    /* ── Render results ────────────────────────────────── */
+    function renderResult(d) {
+      setAnalyzing(false);
+      placeholder.classList.add('hidden');
+      loadingState.classList.add('hidden');
+      resultContent.classList.remove('hidden');
+
+      // Header
+      resultIcon.textContent  = d.icon || '🌿';
+      resultLabel.textContent = d.label;
+
+      const severityMap = {
+        'Healthy':  ['status-healthy',  '✅ Healthy'],
+        'Moderate': ['status-moderate', '⚠️ Moderate Severity'],
+        'Severe':   ['status-severe',   '🚨 Severe'],
+        'None':     ['status-healthy',  '✅ No Disease'],
+      };
+      const [cls, text] = severityMap[d.severity] || ['status-moderate', d.status];
+      resultStatus.textContent = text;
+      resultStatus.className   = `result-status ${cls}`;
+
+      // Confidence ring
+      const pct = Math.round(d.confidence);
+      const circumference = 2 * Math.PI * 35; // r=35
+      const offset = circumference - (pct / 100) * circumference;
+      confRingFill.style.strokeDasharray  = circumference;
+      confRingFill.style.strokeDashoffset = circumference; // start from 0
+      confRingFill.style.stroke = d.color || '#22c55e';
+      confRingPct.textContent = pct + '%';
+      confRingPct.style.color = d.color || '#22c55e';
+
+      setTimeout(() => {
+        confRingFill.style.strokeDashoffset = offset;
+      }, 60);
+
+      const severityDesc = {
+        'None':     'The leaf appears completely healthy. No signs of disease were detected.',
+        'Moderate': 'Moderate confidence in detection. Consider consulting an agronomist.',
+        'Severe':   'High confidence — take immediate action to contain the spread.',
+      };
+      confRingDesc.textContent = severityDesc[d.severity] || `Model is ${pct}% confident in this prediction.`;
+
+      // Per-class bars
+      confBars.innerHTML = '';
+      const classMap = {
+        'Potato___healthy':      { name: 'Healthy',      fillClass: 'fill-green'  },
+        'Potato___Early_blight': { name: 'Early Blight', fillClass: 'fill-yellow' },
+        'Potato___Late_blight':  { name: 'Late Blight',  fillClass: 'fill-red'    },
+      };
+      Object.entries(d.class_confidences)
+        .sort((a, b) => b[1] - a[1])
+        .forEach(([cls, pct]) => {
+          const info = classMap[cls] || { name: cls, fillClass: 'fill-green' };
+          const wrap = document.createElement('div');
+          wrap.className = 'conf-bar-wrap';
+          wrap.innerHTML = `
+            <div class="conf-bar-top">
+              <span class="conf-bar-name">${info.name}</span>
+              <span class="conf-bar-pct">${pct.toFixed(1)}%</span>
+            </div>
+            <div class="conf-track">
+              <div class="conf-fill ${info.fillClass}" style="width:0%" data-target="${pct}"></div>
+            </div>`;
+          confBars.appendChild(wrap);
+        });
+
+      // Animate bars after paint
+      requestAnimationFrame(() => {
+        document.querySelectorAll('.conf-fill').forEach(el => {
+          el.style.width = el.dataset.target + '%';
+        });
+      });
+
+      // Pathogen
+      if (d.pathogen && d.pathogen !== 'None detected') {
+        pathogenText.textContent = d.pathogen;
+        pathogenBadge.classList.remove('hidden');
+      } else {
+        pathogenBadge.classList.add('hidden');
+      }
+
+      // Lists
+      const bulletColor = {
+        symptoms:   'li-bullet-yellow',
+        treatment:  'li-bullet-blue',
+        prevention: 'li-bullet-green',
+      };
+      const bulletIcon = { symptoms:'!', treatment:'→', prevention:'✓' };
+
+      function renderList(ul, items, type) {
+        ul.innerHTML = '';
+        (items || []).forEach(item => {
+          const li = document.createElement('li');
+          li.innerHTML = `
+            <div class="li-bullet ${bulletColor[type]}">${bulletIcon[type]}</div>
+            <span>${item}</span>`;
+          ul.appendChild(li);
+        });
+      }
+      renderList(symptomsList,   d.symptoms,   'symptoms');
+      renderList(treatmentList,  d.treatment,  'treatment');
+      renderList(preventionList, d.prevention, 'prevention');
+
+      // Reset tabs to first
+      document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+      document.querySelectorAll('.tab-content').forEach((c, i) => c.classList.toggle('active', i === 0));
+    }
+
+    /* ── Tab switching ─────────────────────────────────── */
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+      });
+    });
+
+    /* ── Helpers ───────────────────────────────────────── */
+    function showPlaceholder() {
+      placeholder.classList.remove('hidden');
+      loadingState.classList.add('hidden');
+      resultContent.classList.add('hidden');
+    }
+
+    function setAnalyzing(loading) {
+      analyzeBtn.disabled = loading;
+      if (loading) {
+        analyzeBtnText.innerHTML = '<div class="spinner"></div> Analysing…';
+        placeholder.classList.add('hidden');
+        loadingState.classList.remove('hidden');
+        resultContent.classList.add('hidden');
+      } else {
+        analyzeBtnText.innerHTML = '🔬 Analyse Leaf';
+      }
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      toastMsg.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 4500);
+    }
+    const glow = document.querySelector(".cursor-glow");
+
+document.addEventListener("mousemove", (e) => {
+  glow.style.left = e.clientX + "px";
+  glow.style.top = e.clientY + "px";
+});
+  </script>
+</body>
+</html>
